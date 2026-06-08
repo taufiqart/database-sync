@@ -1,0 +1,46 @@
+:80 {
+    # Security headers
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        X-XSS-Protection "1; mode=block"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+
+    # API events proxy (must have flush_interval -1)
+    handle /api/events {
+        reverse_proxy backend:8080 {
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+            flush_interval -1
+        }
+    }
+
+    # API proxy
+    handle /api/* {
+        reverse_proxy backend:8080 {
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    # Health check proxy
+    handle /healthz {
+        reverse_proxy backend:8080
+    }
+
+    # Serve frontend static files
+    handle {
+        root * /usr/share/caddy/frontend
+        try_files {path} /index.html
+        file_server
+    }
+}
+
+# HTTPS (auto from Let's Encrypt) - uncomment in production with real domain
+# :443 {
+#     import proxy_config
+#     tls you@example.com
+# }

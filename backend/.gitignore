@@ -1,0 +1,5 @@
+database.*
+.env
+database_sync.db
+tmp/
+*.db
